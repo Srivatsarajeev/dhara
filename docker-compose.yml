@@ -1,0 +1,23 @@
+services:
+  frontend:
+    build: ./frontend
+    ports: ["5173:80"]
+    depends_on: [api]
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://dhara:${POSTGRES_PASSWORD:?set-in-.env}@db:5432/dhara
+      SECRET_KEY: ${SECRET_KEY:?set-in-.env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+    ports: ["8000:8000"]
+    depends_on: [db]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dhara
+      POSTGRES_USER: dhara
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set-in-.env}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+volumes:
+  postgres_data:

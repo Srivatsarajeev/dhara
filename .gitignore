@@ -1,0 +1,13 @@
+# Runtime state and secrets
+.env
+frontend/pw.txt
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+coverage/
