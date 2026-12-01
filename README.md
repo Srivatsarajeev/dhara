@@ -29,6 +29,12 @@ python -m venv .venv
 
 The API uses SQLite locally by default (`dhara.db`) and switches to PostgreSQL when `DATABASE_URL` is supplied. Copy `.env.example` and change `SECRET_KEY` for a deployment.
 
+## Deploy to Render
+
+`render.yaml` defines the frontend, API, and PostgreSQL services. Push this repository to GitHub, then in Render choose **New + → Blueprint**, select the repository, and apply the blueprint. The frontend is served at `https://dhara-frontend.onrender.com`; the API health check is at `/health`. New users create their own account in the app; no shared demo login is provisioned.
+
+This blueprint uses Render's free plans for a demo. Free PostgreSQL databases are temporary and can expire, and free web services may sleep. Do not use this profile for production mine or user data. For production, select a persistent paid database plan and update `CORS_ORIGINS` if you use a custom frontend domain.
+
 ## API highlights
 
 `POST /auth/register`, `POST /auth/login`, `GET|POST /mines`, `POST|GET /activities`, `GET /emissions/summary`, `POST /carbon-sinks`, `GET /carbon-gap`, `POST /scenarios`, `POST|GET /roadmaps`, and `POST /reports` are available. `GET /reports/{id}/pdf` downloads a generated PDF assessment. Administrators can manage configurable factors through `GET|POST|PUT /admin/emission-factors`.

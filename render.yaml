@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: dhara-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dhara-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: CORS_ORIGINS
+        value: https://dhara-frontend.onrender.com
+
+  - type: web
+    name: dhara-frontend
+    runtime: static
+    plan: free
+    rootDir: frontend
+    buildCommand: 'printf ''window.DHARA_API_URL="https://%s";\n'' "$DHARA_API_HOST" > config.js'
+    staticPublishPath: .
+    envVars:
+      - key: DHARA_API_HOST
+        fromService:
+          type: web
+          name: dhara-api
+          property: host
+
+databases:
+  - name: dhara-db
+    databaseName: dhara
+    user: dhara
+    plan: free

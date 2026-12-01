@@ -16,10 +16,15 @@ from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, create_engi
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./dhara.db")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "development").lower()
+if ENVIRONMENT == "production" and len(SECRET_KEY) < 32:
+    raise RuntimeError("SECRET_KEY must be at least 32 characters in production")
 TOKEN_HOURS = int(os.getenv("TOKEN_HOURS", "12"))
-DEMO_EMAIL = "demo@dhara.local"
-DEMO_PASSWORD = "12345678"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 auth_scheme = HTTPBearer(auto_error=False)
@@ -152,23 +157,11 @@ def pdf_bytes(title: str, body: str) -> bytes:
     start=len(pdf.encode());pdf+=f"xref\n0 {len(objects)+1}\n0000000000 65535 f \n"+"".join(f"{x:010d} 00000 n \n" for x in offsets[1:])+f"trailer << /Size {len(objects)+1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF"
     return pdf.encode()
 
-Base.metadata.create_all(engine)
 app = FastAPI(title="DHARA API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173").split(","), allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(engine)
-    db = SessionLocal()
-    try:
-        user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
-        if not user:
-            db.add(User(email=DEMO_EMAIL, name="Demo User", password_hash=password_hash(DEMO_PASSWORD)))
-            db.commit()
-        elif not password_ok(DEMO_PASSWORD, user.password_hash):
-            user.password_hash = password_hash(DEMO_PASSWORD)
-            db.commit()
-    finally:
-        db.close()
 @app.get("/health")
 def health(): return {"status":"ok","service":"dhara-api"}
 @app.post("/auth/register", status_code=201)

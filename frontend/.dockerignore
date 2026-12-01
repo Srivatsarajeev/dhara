@@ -1,0 +1,6 @@
+pw.txt
+.env
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
